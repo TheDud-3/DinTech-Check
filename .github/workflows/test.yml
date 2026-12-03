@@ -1,0 +1,16 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  verificar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reglas del kit (Windows PowerShell 5.1)
+        shell: powershell
+        run: ./tests/Verificar-Kit.ps1
+      - name: Reglas del kit (PowerShell 7, detecta sintaxis nueva)
+        shell: pwsh
+        run: ./tests/Verificar-Kit.ps1
+      - name: Estado compartido (Windows PowerShell 5.1)
+        shell: powershell
+        run: ./tests/Probar-Estado.ps1
