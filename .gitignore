@@ -1,0 +1,16 @@
+# Herramientas de terceros (se descargan con Preparar-Herramientas; cada una tiene su licencia)
+tools/
+descargas/
+
+# Reportes: tienen datos de clientes
+Reportes/
+reporte*.html
+resultados*.json
+orden_notas.json
+ram_cobertura.json
+
+# Copias y paquetes
+*.zip
+*.bak
+Thumbs.db
+desktop.ini
