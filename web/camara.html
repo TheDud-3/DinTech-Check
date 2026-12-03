@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DinTech-Check - Prueba de c&aacute;mara</title>
+<style>
+  body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f4f5f7;color:#1c1e21}
+  .wrap{max-width:860px;margin:0 auto;padding:18px}
+  h1{font-size:20px;margin:0 0 4px}.sub{color:#5a6169;font-size:13px;margin-bottom:12px}
+  .card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+  video,canvas{width:100%;max-height:480px;background:#111;border-radius:10px;display:block}
+  button,select{padding:8px 14px;border-radius:9px;border:1px solid #9aa3ad;background:#fff;cursor:pointer;font-size:14px;margin:3px 6px 3px 0}
+  #msg{font-size:13px;color:#7a1f1f;min-height:18px;margin-top:6px}
+  #info{font-size:13px;color:#333;margin-top:6px}
+  .mirror{transform:scaleX(-1)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Prueba de c&aacute;mara</h1>
+  <div class="sub">Presion&aacute; &laquo;Activar c&aacute;mara&raquo; y aceptá el permiso del navegador. Revis&aacute; que la imagen sea n&iacute;tida, tenga buen color, no tenga manchas ni l&iacute;neas y que se mueva fluida. Tambi&eacute;n tapala con la mano para ver que cambie la luz.</div>
+  <div class="card">
+    <select id="dev"></select><button id="on">Activar c&aacute;mara</button><button id="off">Apagar</button><button id="snap">Sacar foto</button><button id="mir">Espejo</button>
+    <div id="msg"></div><div id="info"></div>
+  </div>
+  <div class="card"><video id="v" autoplay playsinline muted></video></div>
+  <div class="card" id="cc" style="display:none"><canvas id="c"></canvas></div>
+</div>
+<script>
+(function () {
+  var v = document.getElementById('v'), msg = document.getElementById('msg'), info = document.getElementById('info'), sel = document.getElementById('dev'), stream = null;
+  function listar() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) { return; }
+    navigator.mediaDevices.enumerateDevices().then(function (ds) {
+      sel.innerHTML = ''; var n = 0;
+      ds.forEach(function (d) { if (d.kind === 'videoinput') { n++; var o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ('C\u00e1mara ' + n); sel.appendChild(o); } });
+      if (!n) { msg.textContent = 'El navegador no ve ninguna c\u00e1mara (puede faltar el driver o estar desactivada).'; }
+    });
+  }
+  function on() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = 'Este navegador no permite usar la c\u00e1mara desde un archivo local. Usar la app C\u00e1mara de Windows.'; return; }
+    off();
+    var cons = { video: sel.value ? { deviceId: { exact: sel.value } } : true };
+    navigator.mediaDevices.getUserMedia(cons).then(function (s) {
+      stream = s; v.srcObject = s; msg.textContent = '';
+      var t = s.getVideoTracks()[0], st = t.getSettings ? t.getSettings() : {};
+      info.textContent = (t.label || 'C\u00e1mara') + ' - ' + (st.width || '?') + 'x' + (st.height || '?') + ' a ' + (st.frameRate ? Math.round(st.frameRate) : '?') + ' fps';
+      window.__estado = { activa: true };
+      listar();
+    }, function (e) { msg.textContent = 'No se pudo abrir la c\u00e1mara: ' + (e && e.name ? e.name : 'sin permiso o sin dispositivo'); });
+  }
+  function off() { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); } stream = null; v.srcObject = null; }
+  document.getElementById('on').onclick = on;
+  document.getElementById('off').onclick = off;
+  document.getElementById('mir').onclick = function () { v.className = v.className ? '' : 'mirror'; };
+  document.getElementById('snap').onclick = function () {
+    if (!stream || !v.videoWidth) { msg.textContent = 'Primero activ\u00e1 la c\u00e1mara.'; return; }
+    var c = document.getElementById('c'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    document.getElementById('cc').style.display = 'block';
+  };
+  listar();
+})();
+</script>
+</body>
+</html>

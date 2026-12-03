@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DinTech-Check - Conexiones y funciones</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; padding: 16px; max-width: 760px; background: #fff; color: #1b1f24; }
+  @media (prefers-color-scheme: dark) { body { background:#0d1117; color:#e6edf3 } }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; color: #57606a; }
+</style>
+</head>
+<body>
+<h1>Conexiones y funciones</h1>
+<p id="instr">Probá cada punto y contestá en el panel. Si el equipo no tiene esa función, elegí «No probado».</p>
+<div id="dt-inline"></div>
+<script>
+  (function () {
+    var DT = window.DT || {};
+    if (DT.instr) { document.getElementById('instr').textContent = DT.instr; }
+    if (!DT.base) {
+      var p = document.createElement('p');
+      p.textContent = 'Esta página se usa con el servidor del programa. En modo consola contestá en la ventana.';
+      document.body.appendChild(p);
+    }
+  })();
+</script>
+</body>
+</html>

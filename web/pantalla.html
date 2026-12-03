@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DinTech-Check - Prueba de pantalla</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:Segoe UI,Arial,sans-serif;cursor:none}
+  #stage{position:fixed;inset:0}
+  #hint{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:rgba(20,20,20,.88);color:#fff;padding:10px 18px;border-radius:10px;font-size:15px;border:1px solid #666;transition:opacity .6s;z-index:5;text-align:center;line-height:1.5}
+  #tag{position:fixed;right:10px;bottom:8px;font-size:12px;color:#888;mix-blend-mode:difference;z-index:5}
+  body.mover{cursor:default}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hint">Prueba de pantalla. <b>Clic</b> o <b>&rarr;</b> / <b>Espacio</b>: siguiente &middot; <b>&larr;</b>: anterior &middot; <b>F</b>: pantalla completa &middot; <b>Esc</b>: salir<br>Buscá: píxeles muertos o siempre encendidos, manchas, bandas, parpadeo, líneas, bordes torcidos.</div>
+<div id="tag"></div>
+<script>
+(function () {
+  var slides = [
+    { n: 'Negro (busc\u00e1 p\u00edxeles encendidos y fugas de luz)', css: '#000' },
+    { n: 'Blanco (busc\u00e1 p\u00edxeles muertos, manchas y amarilleo)', css: '#fff' },
+    { n: 'Rojo', css: '#f00' },
+    { n: 'Verde', css: '#0f0' },
+    { n: 'Azul', css: '#00f' },
+    { n: 'Gris 50% (busc\u00e1 manchas, bandas y marcas)', css: '#808080' },
+    { n: 'Gris oscuro 15% (uniformidad en sombras)', css: '#262626' },
+    { n: 'Degradado negro a blanco (busc\u00e1 saltos o bandas)', css: 'linear-gradient(90deg,#000,#fff)' },
+    { n: 'Colores primarios en barras', css: 'linear-gradient(90deg,#f00 0 16.6%,#ff0 16.6% 33.3%,#0f0 33.3% 50%,#0ff 50% 66.6%,#00f 66.6% 83.3%,#f0f 83.3% 100%)' },
+    { n: 'Cuadr\u00edcula (geometr\u00eda y bordes)', css: '#000', extra: function (el) {
+        el.style.backgroundImage = 'linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)';
+        el.style.backgroundSize = '60px 60px'; } },
+    { n: 'Damero fino (fantasmas, retenci\u00f3n y parpadeo)', css: '#000', extra: function (el) {
+        el.style.backgroundImage = 'conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0)';
+        el.style.backgroundSize = '2px 2px'; } },
+    { n: 'Texto (nitidez y legibilidad)', css: '#fff', extra: function (el) {
+        el.style.color = '#000'; el.style.padding = '40px'; el.style.boxSizing = 'border-box';
+        el.innerHTML = '<div style="font:12px Segoe UI,Arial">12 px - El veloz murci\u00e9lago hind\u00fa com\u00eda feliz cardillo y kiwi.</div>' +
+          '<div style="font:16px Segoe UI,Arial;margin-top:10px">16 px - El veloz murci\u00e9lago hind\u00fa com\u00eda feliz cardillo y kiwi.</div>' +
+          '<div style="font:24px Segoe UI,Arial;margin-top:10px">24 px - El veloz murci\u00e9lago hind\u00fa com\u00eda feliz cardillo y kiwi.</div>' +
+          '<div style="font:48px Segoe UI,Arial;margin-top:10px">48 px - 0123456789 \u00d1\u00f1</div>'; } }
+  ];
+  var i = 0, stage = document.getElementById('stage'), tag = document.getElementById('tag'), hint = document.getElementById('hint');
+  function render() {
+    var s = slides[i];
+    stage.style.cssText = '';
+    stage.innerHTML = '';
+    stage.style.background = s.css;
+    if (s.extra) { s.extra(stage); }
+    tag.textContent = (i + 1) + ' / ' + slides.length + ' - ' + s.n;
+  }
+  function next() { i = (i + 1) % slides.length; render(); }
+  function prev() { i = (i - 1 + slides.length) % slides.length; render(); }
+  function fs() {
+    var d = document, e = d.documentElement;
+    if (!d.fullscreenElement) { if (e.requestFullscreen) { e.requestFullscreen(); } } else { if (d.exitFullscreen) { d.exitFullscreen(); } }
+  }
+  document.addEventListener('click', function () { next(); });
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Enter') { ev.preventDefault(); next(); }
+    else if (k === 'ArrowLeft') { ev.preventDefault(); prev(); }
+    else if (k === 'f' || k === 'F') { fs(); }
+    else if (k === 'Escape') { if (!document.fullscreenElement) { window.close(); } }
+  });
+  var t;
+  document.addEventListener('mousemove', function () {
+    document.body.classList.add('mover'); clearTimeout(t);
+    t = setTimeout(function () { document.body.classList.remove('mover'); }, 1500);
+  });
+  setTimeout(function () { hint.style.opacity = '0'; }, 7000);
+  render();
+  window.__slides = slides.length;
+})();
+</script>
+</body>
+</html>

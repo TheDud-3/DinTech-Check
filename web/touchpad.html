@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DinTech-Check - Touchpad y mouse</title>
+<style>
+  :root { color-scheme: light dark; --ok:#1a7f37; --bg:#f6f8fa; --bd:#8c959f; --ac:#0b5cad; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; padding: 16px 16px 120px; background: #fff; color: #1b1f24; }
+  @media (prefers-color-scheme: dark) { body { background:#0d1117; color:#e6edf3 } :root { --bg:#161b22; --bd:#6e7681; } }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 12px; color: #57606a; }
+  .sel { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .sel button { padding: 10px 16px; font: inherit; font-weight: 600; border: 2px solid var(--ac); background: transparent; color: var(--ac); border-radius: 10px; cursor: pointer; }
+  .sel button.on { background: var(--ac); color: #fff; }
+  .sel button:disabled { opacity: .45; cursor: not-allowed; border-color: var(--bd); color: var(--bd); }
+  .nota { font-size: 13px; color: #57606a; margin: 0 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .card { border: 2px solid var(--bd); border-radius: 12px; background: var(--bg); padding: 10px; user-select: none; -webkit-user-select: none; }
+  .card.hecho { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+  .card h2 { font-size: 15px; margin: 0 0 4px; display: flex; justify-content: space-between; gap: 6px; }
+  .card .ayuda { font-size: 12.5px; color: #57606a; margin: 0 0 8px; }
+  .zona { height: 70px; border: 2px dashed var(--bd); border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 13px; touch-action: none; }
+  .zona.scroll { overflow: hidden; }
+  .flechas { display: flex; gap: 14px; font-weight: 700; }
+  .flechas span { opacity: .35 } .flechas span.v { opacity: 1; color: var(--ok); }
+  canvas { width: 100%; max-width: 640px; height: 240px; border: 2px solid var(--bd); border-radius: 12px; background: #fff; touch-action: none; display: block; margin-top: 12px; }
+  .prog { font-weight: 600; margin: 12px 0 0; }
+  .oculto { display: none !important; }
+  .hm { font-size: 15px; margin: 18px 0 6px; } .hs { font-weight: 400; font-size: 12px; color: #57606a; }
+  #mapa { max-width: 640px; height: auto; margin-top: 0; }
+</style>
+</head>
+<body>
+<h1>Touchpad y mouse</h1>
+<p class="sub" id="sub"></p>
+<div class="sel" role="group" aria-label="Dispositivo a probar">
+  <button type="button" id="bTouchpad" data-d="touchpad">Touchpad</button>
+  <button type="button" id="bMouse" data-d="mouse">Mouse de escritorio</button>
+</div>
+<p class="nota" id="nota"></p>
+<div class="grid" id="grid"></div>
+<canvas id="lienzo" width="1280" height="480" aria-label="Lienzo para el arrastre"></canvas>
+<p class="prog" id="prog"></p>
+<h2 class="hm">Mapa de zonas probadas <span class="hs">(es lo que se guarda como imagen en el reporte)</span></h2>
+<canvas id="mapa" width="1280" height="640" aria-label="Mapa de zonas y clics probados"></canvas>
+<div id="dt-inline-nada"></div>
+
+<script>
+(function () {
+  'use strict';
+  var DT = window.DT || {};
+  var perfil = DT.perfil || '';            // vacío = abierta como archivo (modo consola)
+  var dispositivo = (perfil === 'Escritorio') ? 'mouse' : 'touchpad';
+
+  var PRUEBAS = {
+    touchpad: [
+      { id: 'toque',   t: 'Toque', a: 'Tocá la zona con un toque suave, SIN presionar el botón.', z: 'Tocá acá (sin presionar)' },
+      { id: 'izq',     t: 'Clic izquierdo', a: 'Presioná el botón izquierdo (o la zona izquierda) del touchpad.', z: 'Clic izquierdo acá' },
+      { id: 'der',     t: 'Clic derecho', a: 'Presioná el botón derecho (o tocá con dos dedos).', z: 'Clic derecho acá' },
+      { id: 'scroll',  t: 'Scroll con dos dedos', a: 'Deslizá dos dedos hacia arriba y hacia abajo sobre la zona.', z: 'Scroll acá', scroll: true },
+      { id: 'arrastre',t: 'Arrastre', a: 'Mantené presionado y deslizá dibujando una línea larga en el lienzo de abajo.', canvas: true }
+    ],
+    mouse: [
+      { id: 'izq',     t: 'Clic izquierdo', a: 'Hacé clic con el botón izquierdo.', z: 'Clic izquierdo acá' },
+      { id: 'der',     t: 'Clic derecho', a: 'Hacé clic con el botón derecho.', z: 'Clic derecho acá' },
+      { id: 'medio',   t: 'Clic medio', a: 'Apretá la rueda como un botón.', z: 'Clic medio acá' },
+      { id: 'scroll',  t: 'Rueda', a: 'Girá la rueda hacia arriba y hacia abajo sobre la zona.', z: 'Rueda acá', scroll: true },
+      { id: 'arrastre',t: 'Arrastre', a: 'Mantené presionado el botón izquierdo y dibujá una línea larga en el lienzo de abajo.', canvas: true }
+    ]
+  };
+  var hechos = { touchpad: {}, mouse: {} };
+  var cont = { touchpad: { toque: 0, izq: 0, der: 0, up: 0, dn: 0, arr: 0 }, mouse: { izq: 0, der: 0, medio: 0, up: 0, dn: 0, arr: 0 } };
+  var trazo = [];
+  var grid = document.getElementById('grid');
+  var lienzo = document.getElementById('lienzo');
+  var ctx = lienzo.getContext && lienzo.getContext('2d');
+  var largoTrazo = 0;
+
+  function limpiarLienzo() {
+    if (!ctx) { return; }
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.fillStyle = '#6e7781'; ctx.font = '28px Segoe UI, Arial'; ctx.fillText('Dibujá acá con el botón presionado', 24, 44);
+  }
+
+  function marcar(id) {
+    if (hechos[dispositivo][id]) { return; }
+    hechos[dispositivo][id] = true;
+    dibujar();
+  }
+
+  function dibujar() {
+    grid.innerHTML = '';
+    var lista = PRUEBAS[dispositivo];
+    var hechas = 0;
+    lista.forEach(function (p) {
+      var ok = !!hechos[dispositivo][p.id];
+      if (ok) { hechas++; }
+      var c = document.createElement('div');
+      c.className = 'card' + (ok ? ' hecho' : '');
+      var h = document.createElement('h2'); h.innerHTML = '<span></span><span>' + (ok ? '✔' : '○') + '</span>';
+      h.firstChild.textContent = p.t;
+      var a = document.createElement('p'); a.className = 'ayuda'; a.textContent = p.a;
+      c.appendChild(h); c.appendChild(a);
+      if (p.canvas) {
+        var z = document.createElement('div'); z.className = 'zona'; z.textContent = 'Usá el lienzo de abajo ↓'; c.appendChild(z);
+      } else if (p.scroll) {
+        var zs = document.createElement('div'); zs.className = 'zona scroll';
+        zs.innerHTML = '<div class="flechas"><span id="fUp">▲ arriba</span><span id="fDn">▼ abajo</span></div>';
+        zs.addEventListener('wheel', function (e) {
+          e.preventDefault();
+          var up = document.getElementById('fUp'), dn = document.getElementById('fDn');
+          if (e.deltaY < 0) { visto.up = true; up.className = 'v'; cont[dispositivo].up++; }
+          if (e.deltaY > 0) { visto.dn = true; dn.className = 'v'; cont[dispositivo].dn++; }
+          dibujarMapa();
+          if (visto.up && visto.dn) { marcar(p.id); }
+        }, { passive: false });
+        if (visto.up) { zs.querySelector('#fUp').className = 'v'; }
+        if (visto.dn) { zs.querySelector('#fDn').className = 'v'; }
+        c.appendChild(zs);
+      } else {
+        var zc = document.createElement('div'); zc.className = 'zona'; zc.textContent = p.z;
+        zc.addEventListener('contextmenu', function (e) { e.preventDefault(); if (p.id === 'der') { cont[dispositivo].der++; marcar(p.id); } });
+        zc.addEventListener('mousedown', function (e) {
+          if (e.button === 1) { e.preventDefault(); if (p.id === 'medio') { cont[dispositivo].medio++; marcar(p.id); } }
+        });
+        zc.addEventListener('auxclick', function (e) { if (e.button === 1) { e.preventDefault(); } });
+        zc.addEventListener('click', function (e) { if (e.button === 0 && (p.id === 'izq' || p.id === 'toque')) { cont[dispositivo][p.id]++; marcar(p.id); } });
+        c.appendChild(zc);
+      }
+      grid.appendChild(c);
+    });
+    document.getElementById('prog').textContent = 'Completadas: ' + hechas + ' de ' + lista.length;
+    dibujarMapa();
+  }
+  var visto = { up: false, dn: false };
+
+  // Arrastre: botón izquierdo presionado y trazo de al menos 250 px dentro del lienzo
+  var dibujando = false, ux = 0, uy = 0;
+  function pos(e) {
+    var r = lienzo.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (lienzo.width / r.width), y: (e.clientY - r.top) * (lienzo.height / r.height) };
+  }
+  lienzo.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) { return; }
+    dibujando = true; largoTrazo = 0; trazo = []; var p = pos(e); ux = p.x; uy = p.y; trazo.push([p.x, p.y]);
+    try { lienzo.setPointerCapture(e.pointerId); } catch (x) { }
+  });
+  lienzo.addEventListener('pointermove', function (e) {
+    if (!dibujando) { return; }
+    var p = pos(e);
+    if (ctx) { ctx.strokeStyle = '#0b5cad'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ux, uy); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+    largoTrazo += Math.sqrt((p.x - ux) * (p.x - ux) + (p.y - uy) * (p.y - uy));
+    ux = p.x; uy = p.y; trazo.push([p.x, p.y]);
+    if (largoTrazo >= 500) { if (!hechos[dispositivo].arrastre) { cont[dispositivo].arr++; } marcar('arrastre'); }
+  });
+  function soltar() { dibujando = false; dibujarMapa(); }
+  lienzo.addEventListener('pointerup', soltar);
+  lienzo.addEventListener('pointercancel', soltar);
+  lienzo.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  lienzo.addEventListener('mousedown', function (e) { if (e.button === 1) { e.preventDefault(); } });
+
+  // Selector de dispositivo: no se piden pruebas que ese dispositivo no tiene (p. ej. clic medio en el touchpad)
+  var bT = document.getElementById('bTouchpad'), bM = document.getElementById('bMouse');
+  function elegir(d) {
+    dispositivo = d; visto = { up: false, dn: false }; trazo = [];
+    bT.className = (d === 'touchpad') ? 'on' : ''; bM.className = (d === 'mouse') ? 'on' : '';
+    document.getElementById('sub').textContent = (d === 'touchpad')
+      ? 'Probando el touchpad del equipo: toque, clic izquierdo y derecho, scroll con dos dedos y arrastre.'
+      : 'Probando un mouse de escritorio: clic izquierdo, derecho y medio, rueda y arrastre.';
+    limpiarLienzo(); largoTrazo = 0; dibujar();
+    window.DT_DISPOSITIVO = d;
+    try { window.dispatchEvent(new CustomEvent('dt-dispositivo', { detail: d })); } catch (e) { }
+  }
+  bT.addEventListener('click', function () { if (!bT.disabled) { elegir('touchpad'); } });
+  bM.addEventListener('click', function () { if (!bM.disabled) { elegir('mouse'); } });
+
+  var nota = document.getElementById('nota');
+  if (perfil === 'Escritorio') {
+    bT.disabled = true; bT.title = 'No aplica: el equipo es de escritorio';
+    nota.textContent = 'Equipo de escritorio: se prueba el mouse. El touchpad no se pide.';
+  } else if (perfil === 'Notebook') {
+    nota.textContent = 'Notebook: se prueba el touchpad. Si querés probar también un mouse externo, elegí «Mouse de escritorio» y respondé aparte.';
+  } else {
+    nota.textContent = 'Elegí qué dispositivo vas a probar.';
+  }
+
+  // ---- Mapa de zonas: se dibuja en pantalla y se usa como PNG para el reporte ----------------------------------
+  function resumenTxt(dev) {
+    var lista = PRUEBAS[dev], ok = [], no = [];
+    lista.forEach(function (p) { if (hechos[dev][p.id]) { ok.push(p.t); } else { no.push(p.t); } });
+    var c = cont[dev], partes = [];
+    if (dev === 'touchpad') { partes = ['toques ' + c.toque, 'clic izq ' + c.izq, 'clic der ' + c.der, 'scroll arriba ' + c.up + ' / abajo ' + c.dn, 'arrastres ' + c.arr]; }
+    else { partes = ['clic izq ' + c.izq, 'clic der ' + c.der, 'clic medio ' + c.medio, 'rueda arriba ' + c.up + ' / abajo ' + c.dn, 'arrastres ' + c.arr]; }
+    return { ok: ok, no: no, cont: partes.join(' - '), total: lista.length };
+  }
+  function renderMapa(cv, dev) {
+    var W = cv.width, s = W / 1280, g = cv.getContext('2d'), R = resumenTxt(dev), H = cv.height;
+    g.setTransform(s, 0, 0, s, 0, 0);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1280, H / s);
+    function rr(x, y, w, h, r) { g.beginPath(); if (g.roundRect) { g.roundRect(x, y, w, h, r); } else { g.rect(x, y, w, h); } }
+    function tile(x, y, w, h, texto, hecho, extra) {
+      g.fillStyle = hecho ? '#c8f0d2' : '#e5e7eb'; g.strokeStyle = hecho ? '#2da44e' : '#b6bcc4'; g.lineWidth = 3;
+      rr(x, y, w, h, 14); g.fill(); g.stroke();
+      var fs1 = (w < 100) ? 19 : 26, fs2 = (w < 100) ? 15 : 20;
+      g.fillStyle = hecho ? '#0f5132' : '#6b7280'; g.font = 'bold ' + fs1 + 'px Segoe UI, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(texto, x + w / 2, y + h / 2 - (extra ? 14 : 0));
+      if (extra) { g.font = fs2 + 'px Segoe UI, Arial'; g.fillText(extra, x + w / 2, y + h / 2 + 18); }
+      g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    }
+    function lineas(txt, x, y, ancho, fuente, color, alto) {
+      g.font = fuente; g.fillStyle = color; var pal = String(txt).split(' '), act = '';
+      pal.forEach(function (p) { var t = act ? act + ' ' + p : p; if (g.measureText(t).width > ancho && act) { g.fillText(act, x, y); y += alto; act = p; } else { act = t; } });
+      if (act) { g.fillText(act, x, y); y += alto; } return y;
+    }
+    var h = hechos[dev], c = cont[dev];
+    g.font = 'bold 30px Segoe UI, Arial'; g.fillStyle = '#111827';
+    g.fillText('Mapa de zonas - ' + (dev === 'touchpad' ? 'Touchpad' : 'Mouse de escritorio'), 40, 50);
+    var trazoTile = null;
+    if (dev === 'touchpad') {
+      g.strokeStyle = '#6b7280'; g.lineWidth = 4; rr(40, 80, 700, 540, 30); g.stroke();
+      tile(60, 100, 290, 350, 'Toque', !!h.toque, c.toque + (c.toque === 1 ? ' vez' : ' veces'));
+      tile(360, 100, 280, 350, 'Arrastre', !!h.arrastre, c.arr + (c.arr === 1 ? ' vez' : ' veces')); trazoTile = [360, 100, 280, 350];
+      tile(650, 100, 70, 350, 'Scroll', !!h.scroll, '▲' + c.up + ' ▼' + c.dn);
+      tile(60, 460, 325, 140, 'Clic izquierdo', !!h.izq, c.izq + (c.izq === 1 ? ' vez' : ' veces'));
+      tile(395, 460, 325, 140, 'Clic derecho', !!h.der, c.der + (c.der === 1 ? ' vez' : ' veces'));
+    } else {
+      g.strokeStyle = '#6b7280'; g.lineWidth = 4; rr(100, 80, 560, 540, 200); g.stroke();
+      tile(130, 110, 245, 190, 'Clic izquierdo', !!h.izq, c.izq + (c.izq === 1 ? ' vez' : ' veces'));
+      tile(385, 110, 245, 190, 'Clic derecho', !!h.der, c.der + (c.der === 1 ? ' vez' : ' veces'));
+      tile(130, 310, 245, 100, 'Clic medio', !!h.medio, c.medio + (c.medio === 1 ? ' vez' : ' veces'));
+      tile(385, 310, 245, 100, 'Rueda', !!h.scroll, '▲' + c.up + ' ▼' + c.dn);
+      tile(130, 420, 500, 170, 'Arrastre', !!h.arrastre, c.arr + (c.arr === 1 ? ' vez' : ' veces')); trazoTile = [130, 420, 500, 170];
+    }
+    if (trazoTile && trazo.length > 1) {
+      var tx = trazoTile[0] + 14, ty = trazoTile[1] + 14, tw = trazoTile[2] - 28, th = trazoTile[3] - 28;
+      g.strokeStyle = '#0b5cad'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+      trazo.forEach(function (q, i) { var px = tx + (q[0] / 1280) * tw, py = ty + (q[1] / 480) * th; if (i === 0) { g.moveTo(px, py); } else { g.lineTo(px, py); } });
+      g.stroke();
+    }
+    var y = 130;
+    g.font = 'bold 24px Segoe UI, Arial'; g.fillStyle = '#111827'; g.fillText('Probadas ' + R.ok.length + ' de ' + R.total, 790, y); y += 40;
+    g.font = 'bold 20px Segoe UI, Arial'; g.fillStyle = '#6b7280'; g.fillText('No probadas (' + R.no.length + ')', 790, y); y += 30;
+    y = lineas(R.no.length ? R.no.join(', ') : 'ninguna: se probaron todas las zonas', 790, y, 450, '19px Segoe UI, Arial', '#111827', 26) + 16;
+    g.font = 'bold 20px Segoe UI, Arial'; g.fillStyle = '#6b7280'; g.fillText('Eventos registrados', 790, y); y += 30;
+    lineas(R.cont, 790, y, 450, '19px Segoe UI, Arial', '#111827', 26);
+    g.font = '16px Segoe UI, Arial'; g.fillStyle = '#6b7280'; g.fillText(new Date().toLocaleString(), 790, 600);
+  }
+  function dibujarMapa() { var cv = document.getElementById('mapa'); if (cv && cv.getContext) { try { renderMapa(cv, dispositivo); } catch (e) { } } }
+  function devDe(id) { return (id === 'touchpad' || id === 'mouse') ? id : dispositivo; }
+  window.DT_CAPTURA = function (id) {
+    var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 640;
+    renderMapa(cv, devDe(id)); return cv.toDataURL('image/png');
+  };
+  // Texto que el panel manda al programa con el resultado: zonas probadas y no probadas, sin que lo escriba el técnico
+  window.DT_RESUMEN = function (id) {
+    var dev = devDe(id), R = resumenTxt(dev);
+    var t = (dev === 'touchpad' ? 'Touchpad' : 'Mouse de escritorio') + ': probadas ' + R.ok.length + ' de ' + R.total + '.';
+    t += R.no.length ? (' No probadas (' + R.no.length + '): ' + R.no.join(', ') + '.') : ' Se probaron todas las zonas.';
+    return t + ' Eventos: ' + R.cont + '.';
+  };
+  elegir(dispositivo);
+})();
+</script>
+</body>
+</html>

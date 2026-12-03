@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DinTech-Check - Prueba de teclado</title>
+<style>
+  :root { color-scheme: light; --u: 40px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f3f4f6; color: #111827; font-family: "Segoe UI", Arial, sans-serif; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 140px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: #4b5563; margin: 0 0 12px; max-width: 980px; }
+  .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; background: #fff; border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 10px; }
+  .barra b.n { font-size: 20px; }
+  .barra label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  select, button.r { font: inherit; padding: 4px 8px; border: 1px solid #9ca3af; border-radius: 6px; background: #fff; }
+  button.r { cursor: pointer; }
+  .kbwrap { background: #fff; border-radius: 10px; padding: 14px; overflow-x: auto; }
+  #kb { position: relative; }
+  .k { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 6px; border: 1px solid #b6bcc4; background: #e5e7eb; color: #6b7280;
+       font-size: 12px; line-height: 1.1; user-select: none; -webkit-user-select: none; cursor: pointer; overflow: hidden; padding: 0 2px; }
+  .k.iso { border-style: dashed; }
+  .k.ok { background: #c8f0d2; border-color: #2da44e; color: #0f5132; }
+  .k.down { background: #fde68a; border-color: #d4a72c; color: #5b4500; }
+  .k.fail { background: #ffd6d6; border-color: #cf222e; color: #8a1111; font-weight: 700; }
+  .oculto { display: none !important; }
+  .otras { background: #fff; border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: 13px; min-height: 44px; }
+  .chip { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 9px; border-radius: 999px; background: #c8f0d2; border: 1px solid #2da44e; color: #0f5132; font-size: 12px; }
+  .ult { background: #fff; border-radius: 10px; padding: 10px 14px; margin-top: 10px; font: 12px Consolas, "Courier New", monospace; }
+  .faltan { background: #fff; border-radius: 10px; padding: 10px 14px; margin-top: 10px; font-size: 13px; }
+  .faltan .mal { color: #8a1111; }
+  .leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: #4b5563; margin: 8px 0 0; }
+  .leyenda span i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; border: 1px solid #888; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Prueba de teclado</h1>
+  <p class="sub">Hacé clic en esta página y presioná todas las teclas, una por una. Cada tecla que responde se pone <b>verde</b>; las que no se presionaron quedan en <b>gris</b> («no probadas»). Una tecla <b>amarilla</b> que no estás apretando está trabada. Con un <b>clic del mouse</b> sobre una tecla la marcás con <b>falla</b> (roja). Una tecla rota no se puede detectar sin presionarla: queda como «no probada».</p>
+  <div class="barra">
+    <span>Probadas: <b class="n" id="n">0</b> / <span id="tot">0</span></span>
+    <label>Distribución:
+      <select id="lay" tabindex="-1"><option value="ES-LA">ES-LA (Latinoamérica)</option><option value="ES">ES (España)</option><option value="US">US (inglés)</option></select>
+    </label>
+    <label><input type="checkbox" id="sinNum" tabindex="-1"> Sin teclado numérico (notebook)</label>
+    <label><input type="checkbox" id="sinFn" tabindex="-1"> Ocultar F1-F12 y bloque superior</label>
+    <button class="r" id="reiniciar" type="button" tabindex="-1">Reiniciar</button>
+  </div>
+  <div class="kbwrap"><div id="kb"></div></div>
+  <div class="leyenda"><span><i style="background:#e5e7eb"></i>no probada</span><span><i style="background:#c8f0d2;border-color:#2da44e"></i>probada</span><span><i style="background:#fde68a;border-color:#d4a72c"></i>apretada ahora</span><span><i style="background:#ffd6d6;border-color:#cf222e"></i>con falla (clic)</span><span><i style="border-style:dashed"></i>tecla de teclado ISO</span></div>
+  <div class="otras"><b>Otras teclas</b> (multimedia, Fn, etc. que no están en el dibujo): <span id="otras"><span style="color:#6b7280">ninguna detectada todavía</span></span></div>
+  <div class="ult" id="ult">Última tecla: –</div>
+  <div class="faltan" id="faltan"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var DT = window.DT || {};
+  var BASE = { Escape: 'Esc', PrintScreen: 'ImpPant', ScrollLock: 'BlqDesp', Pause: 'Pausa', Backspace: 'Retroceso', Tab: 'Tab', CapsLock: 'Bloq Mayús', Enter: 'Enter',
+    ShiftLeft: 'Mayús', ShiftRight: 'Mayús', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', MetaLeft: 'Win', MetaRight: 'Win', AltLeft: 'Alt', AltRight: 'AltGr', ContextMenu: 'Menú',
+    Space: 'Espacio', Insert: 'Insert', Home: 'Inicio', PageUp: 'Re Pág', Delete: 'Supr', End: 'Fin', PageDown: 'Av Pág', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+    NumLock: 'BlqNum', NumpadDivide: '/', NumpadMultiply: '*', NumpadSubtract: '-', NumpadAdd: '+', NumpadEnter: 'Enter', NumpadDecimal: '.' };
+  var i, c;
+  for (i = 1; i <= 12; i++) { BASE['F' + i] = 'F' + i; }
+  for (i = 0; i <= 9; i++) { BASE['Digit' + i] = String(i); BASE['Numpad' + i] = String(i); }
+  for (c = 65; c <= 90; c++) { BASE['Key' + String.fromCharCode(c)] = String.fromCharCode(c); }
+  var POR_LAY = {
+    'ES-LA': { Backquote: '|° ¬', Minus: "' ?", Equal: '¿ ¡', BracketLeft: '´ ¨', BracketRight: '+ *', Semicolon: 'Ñ', Quote: '{ [', Backslash: '} ]', IntlBackslash: '< >', Comma: ', ;', Period: '. :', Slash: '- _' },
+    'ES':    { Backquote: 'º ª', Minus: "' ?", Equal: '¡ ¿', BracketLeft: '` ^', BracketRight: '+ *', Semicolon: 'Ñ', Quote: '´ ¨', Backslash: 'Ç', IntlBackslash: '< >', Comma: ', ;', Period: '. :', Slash: '- _' },
+    'US':    { Backquote: '` ~', Minus: '- _', Equal: '= +', BracketLeft: '[ {', BracketRight: '] }', Semicolon: '; :', Quote: "' \"", Backslash: '\\ |', Comma: ', <', Period: '. >', Slash: '/ ?',
+               PrintScreen: 'PrtSc', ScrollLock: 'ScrLk', Pause: 'Pause', Backspace: 'Backspace', CapsLock: 'Caps Lock', ShiftLeft: 'Shift', ShiftRight: 'Shift', ContextMenu: 'Menu',
+               Space: 'Space', Home: 'Home', PageUp: 'PgUp', Delete: 'Del', End: 'End', PageDown: 'PgDn', AltRight: 'Alt', NumLock: 'Num Lock', Insert: 'Ins' }
+  };
+  var NOMBRE_ESP = { ArrowUp: 'Flecha arriba', ArrowDown: 'Flecha abajo', ArrowLeft: 'Flecha izquierda', ArrowRight: 'Flecha derecha', Space: 'Espacio',
+    ControlLeft: 'Ctrl izquierdo', ControlRight: 'Ctrl derecho', ShiftLeft: 'Mayús izquierda', ShiftRight: 'Mayús derecha', AltLeft: 'Alt izquierdo', MetaLeft: 'Win izquierda', MetaRight: 'Win derecha' };
+
+  var layout = 'ES-LA';
+  try { var g = window.localStorage.getItem('dt_layout'); if (g && POR_LAY[g]) { layout = g; } } catch (e) { }
+  var K = [], MAPA = {};
+  var probadas = {}, falla = {}, abajo = {}, otras = {}, ultimo = '';
+  var u = 40;
+
+  function etiqueta(code) { var t = POR_LAY[layout]; return (t && t[code]) || BASE[code] || code; }
+  function nombreTecla(code) {
+    if (NOMBRE_ESP[code]) { return NOMBRE_ESP[code]; }
+    if (/^Numpad/.test(code)) { return 'Num ' + etiqueta(code); }
+    return etiqueta(code);
+  }
+
+  // Geometría en unidades de tecla (1 u = ancho de una tecla). Misma geometría para el dibujo en pantalla y para el PNG.
+  function construir() {
+    var iso = (layout !== 'US'), L = [], x, j;
+    function add(code, px, py, w, h, g) { L.push({ code: code, x: px, y: py, w: (w === undefined ? 1 : w), h: h || 1, g: g || 'p', iso: false }); }
+    add('Escape', 0, 0, 1, 1);
+    for (j = 1; j <= 4; j++) { add('F' + j, 1 + j, 0, 1, 1, 'f'); }
+    for (j = 5; j <= 8; j++) { add('F' + j, 1.5 + j, 0, 1, 1, 'f'); }
+    for (j = 9; j <= 12; j++) { add('F' + j, 2 + j, 0, 1, 1, 'f'); }
+    add('PrintScreen', 15.5, 0, 1, 1, 'f'); add('ScrollLock', 16.5, 0, 1, 1, 'f'); add('Pause', 17.5, 0, 1, 1, 'f');
+    add('Backquote', 0, 1.5); x = 1;
+    ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'].forEach(function (cd) { add(cd, x, 1.5); x += 1; });
+    add('Backspace', x, 1.5, 2);
+    add('Tab', 0, 2.5, 1.5); x = 1.5;
+    ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'].forEach(function (cd) { add(cd, x, 2.5); x += 1; });
+    if (iso) { add('Enter', 13.75, 2.5, 1.25, 2); } else { add('Backslash', x, 2.5, 1.5); }
+    add('CapsLock', 0, 3.5, 1.75); x = 1.75;
+    ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'].forEach(function (cd) { add(cd, x, 3.5); x += 1; });
+    if (iso) { add('Backslash', x, 3.5, 1); } else { add('Enter', x, 3.5, 2.25); }
+    if (iso) { add('ShiftLeft', 0, 4.5, 1.25); add('IntlBackslash', 1.25, 4.5, 1); x = 2.25; } else { add('ShiftLeft', 0, 4.5, 2.25); x = 2.25; }
+    ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'].forEach(function (cd) { add(cd, x, 4.5); x += 1; });
+    add('ShiftRight', 12.25, 4.5, 2.75);
+    add('ControlLeft', 0, 5.5, 1.25); add('MetaLeft', 1.25, 5.5, 1.25); add('AltLeft', 2.5, 5.5, 1.25); add('Space', 3.75, 5.5, 6.25);
+    add('AltRight', 10, 5.5, 1.25); add('MetaRight', 11.25, 5.5, 1.25); add('ContextMenu', 12.5, 5.5, 1.25); add('ControlRight', 13.75, 5.5, 1.25);
+    add('Insert', 15.5, 1.5); add('Home', 16.5, 1.5); add('PageUp', 17.5, 1.5); add('Delete', 15.5, 2.5); add('End', 16.5, 2.5); add('PageDown', 17.5, 2.5);
+    add('ArrowUp', 16.5, 4.5); add('ArrowLeft', 15.5, 5.5); add('ArrowDown', 16.5, 5.5); add('ArrowRight', 17.5, 5.5);
+    var nm = [['NumLock', 19, 1.5], ['NumpadDivide', 20, 1.5], ['NumpadMultiply', 21, 1.5], ['NumpadSubtract', 22, 1.5], ['Numpad7', 19, 2.5], ['Numpad8', 20, 2.5], ['Numpad9', 21, 2.5],
+      ['Numpad4', 19, 3.5], ['Numpad5', 20, 3.5], ['Numpad6', 21, 3.5], ['Numpad1', 19, 4.5], ['Numpad2', 20, 4.5], ['Numpad3', 21, 4.5], ['NumpadDecimal', 21, 5.5]];
+    nm.forEach(function (n) { add(n[0], n[1], n[2], 1, 1, 'n'); });
+    add('NumpadAdd', 22, 2.5, 1, 2, 'n'); add('NumpadEnter', 22, 4.5, 1, 2, 'n'); add('Numpad0', 19, 5.5, 2, 1, 'n');
+    L.forEach(function (k) { if (k.code === 'IntlBackslash') { k.iso = true; } });
+    K = L; MAPA = {};
+    L.forEach(function (k) { MAPA[k.code] = k; });
+  }
+
+  function visible(k) {
+    if (k.g === 'f' && document.getElementById('sinFn').checked) { return false; }
+    if (k.g === 'n' && document.getElementById('sinNum').checked) { return false; }
+    return true;
+  }
+  function visibles() { return K.filter(visible); }
+
+  var kb = document.getElementById('kb');
+  var els = {};
+  function montar() {
+    kb.innerHTML = ''; els = {};
+    K.forEach(function (k) {
+      var d = document.createElement('div');
+      d.className = 'k' + (k.iso ? ' iso' : '');
+      d.style.left = (k.x * u) + 'px'; d.style.top = (k.y * u) + 'px';
+      d.style.width = (k.w * u - 4) + 'px'; d.style.height = (k.h * u - 4) + 'px';
+      var et = etiqueta(k.code);
+      d.textContent = et;
+      d.style.fontSize = (et.length >= 7 ? 8.5 : (et.length >= 5 ? 10 : 12)) + 'px';
+      d.title = nombreTecla(k.code);
+      d.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      d.addEventListener('click', function (e) { if (e.detail === 0) { return; } falla[k.code] = !falla[k.code]; refrescar(); });
+      kb.appendChild(d); els[k.code] = d;
+    });
+    kb.style.width = (23 * u) + 'px'; kb.style.height = (6.5 * u) + 'px';
+    refrescar();
+  }
+
+  function refrescar() {
+    var vis = visibles(), n = 0;
+    K.forEach(function (k) {
+      var d = els[k.code]; if (!d) { return; }
+      var v = visible(k);
+      d.className = 'k' + (k.iso ? ' iso' : '') + (v ? '' : ' oculto') + (falla[k.code] ? ' fail' : (abajo[k.code] ? ' down' : (probadas[k.code] ? ' ok' : '')));
+    });
+    vis.forEach(function (k) { if (probadas[k.code]) { n++; } });
+    document.getElementById('n').textContent = n;
+    document.getElementById('tot').textContent = vis.length;
+    var o = Object.keys(otras);
+    document.getElementById('otras').innerHTML = o.length ? o.map(function (x) { return '<span class="chip"></span>'; }).join('') : '<span style="color:#6b7280">ninguna detectada todavía</span>';
+    var chips = document.querySelectorAll('#otras .chip'); for (var q = 0; q < chips.length; q++) { chips[q].textContent = o[q]; }
+    var datos = listas();
+    var f = document.getElementById('faltan');
+    var h = '';
+    if (datos.noProbadas.length) { h += 'Sin probar (' + datos.noProbadas.length + '): ' + datos.noProbadas.map(nombreTecla).join(', ') + '. '; } else { h += '✔ Se probaron todas las teclas visibles. '; }
+    if (datos.conFalla.length) { h += '<span class="mal">Con falla (' + datos.conFalla.length + '): ' + datos.conFalla.map(nombreTecla).join(', ') + '.</span>'; }
+    f.innerHTML = h.replace(/&/g, '&amp;').replace(/<(?!\/?span)/g, '&lt;');
+  }
+
+  function listas() {
+    var vis = visibles(), np = [], cf = [];
+    vis.forEach(function (k) { if (falla[k.code]) { cf.push(k.code); } else if (!probadas[k.code]) { np.push(k.code); } });
+    return { noProbadas: np, conFalla: cf, total: vis.length, ok: vis.filter(function (k) { return probadas[k.code]; }).length };
+  }
+  function enLista(arr) {
+    var n = arr.map(nombreTecla);
+    if (n.length > 14) { var resto = n.length - 14; n = n.slice(0, 14); n.push('y ' + resto + ' más'); return n.join(', '); }
+    if (n.length > 1) { return n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1]; }
+    return n.join('');
+  }
+  // Texto que el panel manda al programa junto con el resultado: así el reporte lista las teclas sin que las escriba el técnico
+  window.DT_RESUMEN = function () {
+    var d = listas();
+    var t = 'Distribución ' + layout + '. Probadas ' + d.ok + ' de ' + d.total + '.';
+    t += d.noProbadas.length ? (' No probadas (' + d.noProbadas.length + '): ' + enLista(d.noProbadas) + '.') : ' Se probaron todas las teclas.';
+    if (d.conFalla.length) { t += ' Con falla (' + d.conFalla.length + '): ' + enLista(d.conFalla) + '.'; }
+    var o = Object.keys(otras); if (o.length) { t += ' Otras teclas detectadas: ' + o.slice(0, 8).join(', ') + '.'; }
+    return t;
+  };
+
+  // ---- PNG de la prueba: el teclado con el estado de cada tecla y las listas escritas
+  window.DT_CAPTURA = function () {
+    var S = 64, M = 40, vis = visibles(), d = listas();
+    var cv = document.createElement('canvas');
+    var W = Math.round(23 * S + 2 * M), cx;
+    cv.width = W; cv.height = 2000;
+    cx = cv.getContext('2d');
+    function lineas(txt, ancho, fuente) {
+      cx.font = fuente; var pal = String(txt).split(' '), out = [], act = '';
+      pal.forEach(function (p) { var t = act ? act + ' ' + p : p; if (cx.measureText(t).width > ancho && act) { out.push(act); act = p; } else { act = t; } });
+      if (act) { out.push(act); } return out;
+    }
+    var texto = [];
+    texto.push({ f: 'bold 22px Segoe UI, Arial', c: '#111827', l: ['Prueba de teclado - distribución ' + layout + ' - ' + new Date().toLocaleString()] });
+    texto.push({ f: '20px Segoe UI, Arial', c: '#111827', l: ['Probadas ' + d.ok + ' de ' + d.total + (d.conFalla.length ? ' - con falla: ' + d.conFalla.length : '')] });
+    var yTec = M + 70;
+    var yAbajo = yTec + Math.round(6.5 * S) + 30;
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W, cv.height);
+    texto.forEach(function (t, ix) { cx.font = t.f; cx.fillStyle = t.c; cx.fillText(t.l[0], M, M + ix * 30 + 8); });
+    vis.forEach(function (k) {
+      var x = M + k.x * S, y = yTec + k.y * S, w = k.w * S - 6, h = k.h * S - 6, est = 'n';
+      if (falla[k.code]) { est = 'f'; } else if (probadas[k.code]) { est = 'o'; }
+      var col = { n: ['#e5e7eb', '#b6bcc4', '#6b7280'], o: ['#c8f0d2', '#2da44e', '#0f5132'], f: ['#ffd6d6', '#cf222e', '#8a1111'] }[est];
+      cx.fillStyle = col[0]; cx.strokeStyle = col[1]; cx.lineWidth = 2;
+      cx.beginPath(); if (cx.roundRect) { cx.roundRect(x, y, w, h, 8); } else { cx.rect(x, y, w, h); } cx.fill(); cx.stroke();
+      cx.fillStyle = col[2]; var lab = etiqueta(k.code), px = 19;
+      cx.font = (est === 'f' ? 'bold ' : '') + px + 'px Segoe UI, Arial';
+      while (cx.measureText(lab).width > w - 8 && px > 9) { px -= 1; cx.font = (est === 'f' ? 'bold ' : '') + px + 'px Segoe UI, Arial'; }
+      cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(lab, x + w / 2, y + h / 2); cx.textAlign = 'left'; cx.textBaseline = 'alphabetic';
+    });
+    var y = yAbajo + 10;
+    function bloque(titulo, txt, color) {
+      cx.font = 'bold 20px Segoe UI, Arial'; cx.fillStyle = color; cx.fillText(titulo, M, y); y += 28;
+      lineas(txt, W - 2 * M, '19px Segoe UI, Arial').forEach(function (l) { cx.font = '19px Segoe UI, Arial'; cx.fillStyle = '#111827'; cx.fillText(l, M, y); y += 26; });
+      y += 10;
+    }
+    bloque('No probadas (' + d.noProbadas.length + ')', d.noProbadas.length ? d.noProbadas.map(nombreTecla).join(', ') : 'ninguna: se probaron todas las teclas', '#6b7280');
+    if (d.conFalla.length) { bloque('Marcadas con falla (' + d.conFalla.length + ')', d.conFalla.map(nombreTecla).join(', '), '#cf222e'); }
+    var o = Object.keys(otras); if (o.length) { bloque('Otras teclas detectadas', o.join(', '), '#2da44e'); }
+    var out = document.createElement('canvas'); out.width = W; out.height = y + 10;
+    out.getContext('2d').drawImage(cv, 0, 0);
+    return out.toDataURL('image/png');
+  };
+
+  // ---- Teclado físico
+  var ctrlPend = null, altRUp = 0;
+  function registrar(code, key) {
+    if (MAPA[code]) { probadas[code] = true; }
+    else { var n = code || key || '?'; otras[n] = true; }
+  }
+  function info(e) {
+    ultimo = 'Última tecla: code=' + e.code + ' key=' + e.key + ' | Mayús:' + e.shiftKey + ' Ctrl:' + e.ctrlKey + ' Alt:' + e.altKey;
+    document.getElementById('ult').textContent = ultimo;
+  }
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (t && t.blur && (t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'BUTTON')) { t.blur(); }
+    e.preventDefault();
+    if (e.repeat) { return; }
+    var code = e.code || e.key;
+    // En ES/ES-LA Windows manda un Ctrl izquierdo falso justo antes de AltGr: no se cuenta
+    if (code === 'ControlLeft') { ctrlPend = { t: e.timeStamp, nueva: !probadas.ControlLeft }; }
+    if (code === 'AltRight' && layout !== 'US' && ctrlPend && Math.abs(e.timeStamp - ctrlPend.t) < 12) {
+      if (ctrlPend.nueva) { delete probadas.ControlLeft; }
+      delete abajo.ControlLeft;
+    }
+    info(e);
+    abajo[code] = true; registrar(code, e.key); refrescar();
+  });
+  document.addEventListener('keyup', function (e) {
+    e.preventDefault();
+    var code = e.code || e.key;
+    if (code === 'AltRight') { altRUp = e.timeStamp; }
+    if (code === 'ControlLeft' && layout !== 'US' && altRUp && Math.abs(e.timeStamp - altRUp) < 12) { delete abajo.ControlLeft; refrescar(); return; }
+    info(e);
+    delete abajo[code]; registrar(code, e.key);     // ImpPant solo manda keyup en Windows: también cuenta
+    refrescar();
+  });
+  // Win, Alt+Tab, etc. se llevan el foco y el keyup nunca llega: lo apretado cuenta como probado
+  window.addEventListener('blur', function () { Object.keys(abajo).forEach(function (cd) { registrar(cd, cd); }); abajo = {}; refrescar(); });
+
+  document.addEventListener('click', function () { var a = document.activeElement; if (a && a !== document.body && a.blur) { a.blur(); } });
+  document.getElementById('lay').addEventListener('change', function (e) {
+    layout = e.target.value; try { window.localStorage.setItem('dt_layout', layout); } catch (x) { }
+    construir(); montar();
+  });
+  ['sinNum', 'sinFn'].forEach(function (id) { document.getElementById(id).addEventListener('change', refrescar); });
+  document.getElementById('reiniciar').addEventListener('click', function () { probadas = {}; falla = {}; abajo = {}; otras = {}; document.getElementById('ult').textContent = 'Última tecla: –'; refrescar(); });
+
+  function ajustar() {
+    var disp = Math.max(300, document.querySelector('.kbwrap').clientWidth - 28);
+    u = Math.max(26, Math.min(46, Math.floor(disp / 23)));
+    document.documentElement.style.setProperty('--u', u + 'px');
+  }
+  window.addEventListener('resize', function () { ajustar(); montar(); });
+
+  // Distribución por defecto: la guardada o la que informa el navegador (Chromium)
+  function detectar() {
+    try {
+      if (navigator.keyboard && navigator.keyboard.getLayoutMap) {
+        navigator.keyboard.getLayoutMap().then(function (m) {
+          var b = m.get('Backquote'), saved = null;
+          try { saved = window.localStorage.getItem('dt_layout'); } catch (x) { }
+          if (saved) { return; }
+          var det = (b === '`') ? 'US' : (b === 'º' ? 'ES' : (b === '|' ? 'ES-LA' : ''));
+          if (det && det !== layout) { layout = det; document.getElementById('lay').value = det; construir(); montar(); }
+        }).catch(function () { });
+      }
+    } catch (e) { }
+  }
+  document.getElementById('lay').value = layout;
+  ajustar(); construir(); montar(); detectar();
+})();
+</script>
+</body>
+</html>
