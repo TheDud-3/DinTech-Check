@@ -74,4 +74,5 @@ Revisa BOM y CRLF, ASCII en los `.bat`, que no haya sintaxis de PowerShell 7, qu
 
 - Herramientas externas (no se redistribuyen, se descargan de sus sitios oficiales): Prime95, FurMark, DiskSpd, LibreHardwareMonitor, PawnIO, Sysinternals Autoruns, smartmontools, MemTest86 y CPU-Z.
 - Varias ideas y tablas se inspiran en [OpenSTD](https://github.com/delacruzduy-create/openstd) (licencia MIT). El crédito está en `NOTICE.txt`.
-- Licencia de este proyecto: **todavía sin definir** (por ahora, todos los derechos reservados). Definila antes de hacer público el repositorio.
+- Licencia de este proyecto: MIT
+- 
