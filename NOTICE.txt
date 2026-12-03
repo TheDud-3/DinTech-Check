@@ -1,0 +1,27 @@
+﻿DinTech-Check - Creditos y licencias de terceros
+==================================================
+
+DinTech-Check no incluye ni modifica estas herramientas: algunas se descargan con
+Preparar-Herramientas.ps1 desde su sitio oficial (con version y hash fijos) y otras se
+usan tal como las publica su autor. Cada una conserva su propia licencia; los archivos de
+licencia que traen sus paquetes quedan junto a ellas en la carpeta tools.
+
+Prueba de GPU propia (opcional)
+  estres.py (tools\common\GpuTest): de OpenSTD Test, licencia MIT. Se usa sin cambios.
+  Python portable 3.12: build de python-build-standalone (astral-sh), licencia PSF para Python.
+  wgpu-py 0.31.1 (BSD-2-Clause) con wgpu-native (Apache-2.0 / MIT), cffi (MIT) y pycparser (BSD-3-Clause), de PyPI.
+  Se descargan con version y hash fijos (ver Preparar-Herramientas.ps1).
+
+Estres y diagnostico
+  Prime95 30.19 - GIMPS / mersenne.org - https://www.mersenne.org/download/
+  FurMark 2.10.2 - Geeks3D - https://geeks3d.com/furmark/
+  DiskSpd - Microsoft (licencia MIT) - https://github.com/microsoft/diskspd
+  LibreHardwareMonitor 0.9.6 (MPL-2.0) - https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+  PawnIO 2.2.0 - namazso - https://github.com/namazso/PawnIO.Setup
+  smartmontools 7.5 (GPL-2.0 o posterior) - https://www.smartmontools.org/
+  Autoruns (autorunsc) - Microsoft Sysinternals - https://learn.microsoft.com/sysinternals/downloads/autoruns
+  MemTest86 Free Edition - PassMark Software - https://www.memtest86.com/
+  CPU-Z 3.01 - CPUID - https://www.cpuid.com/softwares/cpu-z.html
+
+Para las herramientas sin licencia indicada aca, ver la licencia que acompana a cada
+descarga o la pagina del autor.

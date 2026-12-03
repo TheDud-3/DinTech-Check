@@ -1,0 +1,32 @@
+﻿=== Prueba del verificador de CPU propio (2026-12-01 18:02) ===
+PowerShell 5.1.26100.9818 | 12 procesadores logicos
+Compilacion: OK (0,3 s) 
+
+--- Caso: Autocomprobacion (esperado: codigo 0) ---
+Codigo de salida: 0 -> COINCIDE
+Estado: INFO | El verificador terminó sin errores pero SIN VERIFICAR: no completó cálculos suficientes en el tiempo previsto.
+estado.txt: segundos=0.2 | hilos=12 | afinidad=0/12 | iter_total=0 | errores=0
+
+--- Caso: Normal 20 s (esperado: codigo 0) ---
+Codigo de salida: 0 -> COINCIDE
+Estado: OK | 20 s sin discrepancias: 41536 cálculos verificados (SHA-256 10384, compresión 10387, enteros grandes 10383, coma flotante 10382) en 12 hilos (12 fijados a un procesador). Autocomprobación OK.
+estado.txt: segundos=20.2 | hilos=12 | afinidad=12/12 | iter_total=41536 | errores=0
+
+--- Caso: Error inyectado (esperado: codigo 2) ---
+Codigo de salida: 2 -> COINCIDE
+Estado: FAIL | El verificador detectó 1 error(es) de cálculo: la CPU dio un resultado distinto al de referencia (la CPU, su alimentación o su temperatura son inestables).
+   + t=3s | hilo 0 | procesador logico 0 | compresion | iteracion 514 | esperado c71c247664b26c79f8368d0f | obtenido cf1c247664b26c79f8368d0f | repetido coincide con la referencia (error transitorio) | INYECTADO A PROPOSITO
+estado.txt: segundos=10.1 | hilos=12 | afinidad=12/12 | iter_total=20993 | errores=1
+
+--- Caso: Argumento invalido (esperado: codigo 91) ---
+Codigo de salida: 91 -> COINCIDE
+Estado: NA | El verificador tuvo un error interno o de argumentos (código 91): no se puede atribuir a la CPU.
+
+--- Clasificacion de como muere un proceso ---
+codigo -1073741819 | trabajo=True -> FAIL/HARDWARE 0xC0000005
+codigo -1073741819 | trabajo=False -> NA/NO_ARRANCO 0xC0000005
+codigo -1073741510 | trabajo=True -> NA/OTRA 0xC000013A
+codigo -1073741515 | trabajo=False -> NA/NO_ARRANCO 0xC0000135
+codigo 1 | trabajo=True -> NA/OTRA 0x00000001
+codigo  | trabajo=True -> NA/OTRA 
+Esperado: 0xC0000005+trabajo=FAIL/HARDWARE; sin trabajo=NA/NO_ARRANCO; 0xC000013A=NA; 0xC0000135 sin trabajo=NA; codigo 1 y sin codigo=NA/OTRA.

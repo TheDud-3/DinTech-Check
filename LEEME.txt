@@ -1,0 +1,96 @@
+DinTech-Check - verificacion pre-entrega (Windows)
+===================================================
+
+COMO USAR (dia a dia)
+1. Conectar el pendrive en la PC que se va a probar y abrir Iniciar.bat (pide administrador).
+2. Escribir el nombre del cliente y la falla reportada (Enter para omitir).
+3. El script revisa la PC solo (unos segundos) y muestra un menu:
+     1) Reporte base          Etapa 1: ficha tecnica, Windows, drivers, eventos, seguridad, red... (solo lectura)
+     2) Pruebas de estres     Etapa 2: CPU, GPU, CPU+GPU y disco (EXIGE la PC)
+     3) Pruebas interactivas  Etapa 3: pantalla, teclado, touchpad, audio, camara, USB... (las haces vos)
+     4) Memoria y discos      Etapa 4: autotests SMART y pruebas de RAM
+     5) Modo entrega          reporte base rapido + estres Rapido de 15 minutos
+     6) Todo seguido          reporte base + estres + pruebas interactivas
+4. Al terminar cada etapa se abre sola el reporte en el navegador.
+
+PRIMERA VEZ: PREPARAR LAS HERRAMIENTAS (una sola vez, en tu PC con internet)
+  Preparar-Herramientas.bat  baja desde sus sitios oficiales, verifica hash o firma y acomoda en tools\:
+     Prime95, FurMark 2, DiskSpd, LibreHardwareMonitor, Autoruns,
+     PawnIO (driver para la temperatura de CPU), smartmontools (smartctl), MemTest86 y CPU-Z.
+  Opciones:  Preparar-Herramientas.bat -Solo Prime95,DiskSpd     (solo algunas)
+             Preparar-Herramientas.bat -Forzar                   (reinstalar)
+  Si una descarga falla, baja el archivo a mano desde la URL que muestra, guardalo en la carpeta
+  "descargas" con el nombre indicado y volve a correr: el script lo detecta y lo verifica igual.
+  smartctl se saca del instalador oficial con 7-Zip: hace falta 7-Zip (gratis) en la PC donde corras
+  Preparar-Herramientas.bat. No se instala nada en esa PC.
+  FurMark necesita el Visual C++ Redistributable 2015-2022 en la PC donde se corra.
+
+FICHA TECNICA DEL EQUIPO (al principio de todo)
+Apenas se abre el programa muestra una ficha rapida (procesador, placa, RAM, video, discos) y la guarda en
+ficha_tecnica.txt (sirve para pegar en un aviso de venta). El reporte base (opcion 1) arranca con la ficha
+completa: equipo y numero de serie, placa y BIOS, procesador (nucleos, cache, zocalo), cada modulo de RAM
+(marca, modelo, tipo, velocidad, voltaje, ranuras libres), video con su memoria, discos con serie y firmware,
+pantallas (modelo, serie, fecha de fabricacion), red y audio.
+Si CPU-Z esta en tools, se suma su reporte (detalle SPD de la RAM, placa, procesador) en logs\cpuz_reporte.txt.
+Opcional: el inventario completo de Windows (msinfo32) en logs\msinfo32.txt (el programa pregunta).
+
+TEMPERATURA DE CPU (driver PawnIO) - config.json
+LibreHardwareMonitor necesita el driver PawnIO para leer la CPU (Windows 10 1809 o superior, 64 bits).
+Antes de las pruebas de estres el programa pregunta si lo instala. Si aceptas, lo instala en silencio,
+mide, y lo desinstala al terminar. Si la corrida se corta con el driver instalado, el proximo arranque
+ofrece quitarlo. config.json (en esta carpeta) permite cambiar el comportamiento:
+  "DriverSensores": "preguntar" (por defecto), "siempre" (instala sin preguntar) o "nunca"
+  "QuitarDriverAlTerminar": true (por defecto) o false (dejarlo instalado, por ejemplo en tu PC de pruebas)
+Si no hay temperatura de CPU, el reporte lo avisa y NO hay corte automatico por calor en esa corrida.
+
+ETAPA 2 - PRUEBAS DE ESTRES (opcion 2)
+Antes: cargador conectado, ventilacion libre, otros programas cerrados, no usar la PC mientras corre.
+Modos:  1) Rapido (15 min)   2) Estandar (55 min)   3) Extendido (100 min)   4) Prueba de humo (4 min)
+PRIMERA VEZ EN UNA PC NUEVA: correr la "Prueba de humo" antes que nada.
+Fases: CPU y RAM (Prime95) -> GPU (FurMark) -> CPU + GPU juntas -> disco (DiskSpd).
+El programa mide cada 2 segundos, saca capturas (trae la herramienta al frente), CORTA SOLO si la CPU o la
+GPU llegan a 97 / 95 grados y avisa si el equipo se reinicia durante la prueba.
+GPU: la prueba de humo usa una ventana de 1280x720; los demas modos, pantalla completa a la resolucion
+nativa con MSAA 4 (cambiar GpuMsaa arriba de lib\Etapa2.ps1).
+
+ETAPA 3 - PRUEBAS INTERACTIVAS (opcion 3)
+Se abren paginas del navegador (carpeta web, funcionan sin internet) y despues el programa pregunta el
+resultado de cada prueba (1 = funciona, 2 = falla con descripcion, 3 = no se pudo probar):
+  Pantalla (colores, degradados, cuadricula), teclado (dibujo con todas las teclas), touchpad y mouse
+  (clics, scroll, pellizco, arrastre, cobertura), audio (izquierdo/derecho, barrido, microfono), camara,
+  y una lista de conexiones y funciones (Wi-Fi, Bluetooth, jack, video externo, SD, teclas Fn, tapa, carga).
+  Puertos USB: se prueba con OTRO pendrive (escribe y lee 64 MB y verifica los datos).
+El microfono y la camara dependen del permiso del navegador; si no abren, probar con la app de Windows.
+
+ETAPA 4 - MEMORIA Y DISCOS (opcion 4)
+  1) Autotest SMART corto        lo corre el propio disco (unos minutos); no toca los datos
+  2) Autotest SMART extendido    puede tardar horas; se puede cortar y leer despues con la opcion 3
+  3) Leer resultados de autotests ya hechos
+  4) RAM dentro de Windows (prueba propia, SIN pendrive): reserva el 70% de la memoria libre, la llena con
+     8 patrones y verifica que los datos vuelvan iguales. Antes de empezar se altera un bit a proposito para
+     comprobar que el detector funciona. Detecta errores evidentes (modulo, controlador, fuente).
+     LIMITE: desde adentro de Windows no se puede probar la memoria que ya usan Windows y los programas abiertos.
+  5) Diagnostico de memoria de Windows (SIN pendrive): programa la prueba y REINICIA la PC; prueba la RAM antes
+     de que arranque Windows. Al volver, abrir Iniciar.bat de nuevo: el resultado se lee solo.
+  6) MemTest86: abre imageUSB para grabarlo en OTRO pendrive (lo BORRA) o importa el reporte despues
+  7) RAM con Prime95 (FFT grandes): exige el controlador de memoria; no recorre toda la RAM
+Para descartar la RAM del todo: opcion 5 o MemTest86. MemTest86 no puede correr dentro de Windows.
+
+DONDE QUEDAN LOS RESULTADOS
+  Reportes\<fecha>_<cliente>_<equipo>\
+     reporte.html, reporte_estres.html, reporte_interactivo.html, reporte_memoria_discos.html
+     resumen*.txt (solo fallas y avisos, para copiar y pegar) y resultados*.json
+     estres\ (sensores.csv y registros), capturas\, logs\ (evidencia), entorno\ (revision previa)
+     memtest86\ y memdiag_resultado.txt cuando corresponde
+
+PERFILES (los decide la revision previa)
+  Completo     Todo disponible.
+  Compatible   Faltan cosas; se usan alternativas clasicas.
+  Restringido  Sin admin o con lenguaje restringido. Abrir de nuevo como administrador.
+  Minimo       PowerShell menor a 5.0: solo systeminfo.
+
+NOTAS
+- Los .ps1 estan guardados en UTF-8 con BOM. Si los editas, mantene esa codificacion.
+- Los .bat usan solo caracteres ASCII a proposito.
+- Escrito para Windows PowerShell 5.0 o superior (Windows 10 1507 en adelante).
+- El semaforo ayuda a decidir; la decision de entregar es del tecnico.
