@@ -1,0 +1,79 @@
+name: Reportar una prueba
+description: Compartí un resultado o problema observado al probar DinTech-Check.
+title: "[Prueba] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **DinTech-Check es experimental.** Este reporte será público y cualquiera podrá verlo.
+
+        **No incluyas nombres de clientes, números de serie, identificadores, capturas ni reportes completos sin revisar y ocultar esos datos.** Compartí solo información técnica necesaria y anonimizada.
+  - type: input
+    id: version
+    attributes:
+      label: Versión o release probado
+      description: Por ejemplo, 1.7.0. Si usaste el ZIP de Releases, indicá la versión.
+      placeholder: "1.7.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 10
+        - Windows 11
+        - Otro / no estoy seguro
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Equipo y entorno (sin datos identificatorios)
+      description: CPU, RAM, tipo de disco y cualquier detalle técnico relevante.
+      placeholder: "CPU, cantidad de RAM, tipo de disco..."
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: tested
+    attributes:
+      label: ¿Qué probaste?
+      description: Etapa u opción del menú, herramienta involucrada y duración aproximada.
+      placeholder: "Reporte base / estrés / prueba interactiva / memoria y discos..."
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: ¿Qué esperabas que ocurriera?
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: ¿Qué ocurrió?
+      description: Copiá solo el mensaje o resultado relevante, quitando datos personales o identificatorios.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Preparé el kit...
+        2. Abrí...
+        3. Elegí...
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Revisión de privacidad
+      options:
+        - label: Confirmo que el texto y los archivos adjuntos no incluyen información personal de clientes ni datos identificatorios sin anonimizar.
+          required: true
