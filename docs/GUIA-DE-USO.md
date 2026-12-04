@@ -2,6 +2,8 @@
 
 Esta guía explica cómo preparar el pendrive, revisar un equipo y entregar el reporte. El kit está pensado para técnicos que verifican PCs y notebooks reparadas antes de devolverlas.
 
+> **Proyecto experimental:** el kit está en desarrollo. Probalo con supervisión y evaluá cada resultado con criterio técnico.
+
 ## Requisitos
 
 - Windows 10 (versión 1507 o posterior) o Windows 11.
@@ -80,7 +82,13 @@ El resumen para el cliente es resumen_cliente.html. El PDF es opcional y requier
 
 Los reportes pueden contener el nombre del cliente, números de serie, identificadores del equipo y detalles del sistema. Compartí solo el resumen necesario y revisalo antes de enviarlo. El archivo .gitignore excluye Reportes/ del control de versiones local, pero no cifra los archivos ni evita que se compartan por otros medios.
 
-## 6. Verificaciones del repositorio
+## 6. Compartir una prueba con la comunidad
+
+Podés [abrir un reporte de prueba en GitHub](https://github.com/TheDud-3/DinTech-Check/issues/new?template=reportar-prueba.yml). El formulario te va a pedir la versión, la versión de Windows, qué probaste, qué esperabas y qué ocurrió.
+
+Los reportes de GitHub son públicos. Antes de enviar, quitá nombres de clientes, números de serie, identificadores y cualquier dato privado de texto, capturas o archivos. Adjuntá solo material revisado y anonimizado.
+
+## 7. Verificaciones del repositorio
 
 Para ejecutar los chequeos incluidos en el kit, abrí una consola en la carpeta del repositorio y ejecutá Verificar-Kit.bat. GitHub Actions también ejecuta esos chequeos y una prueba del estado compartido. Son verificaciones automatizadas acotadas; no sustituyen una revisión en un equipo Windows real.
 
