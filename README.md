@@ -2,6 +2,8 @@
 
 Kit portable en PowerShell para **verificar PCs y notebooks reparadas antes de entregarlas**. Reúne chequeos automáticos y pruebas manuales, y guarda reportes para el técnico y un resumen para el cliente.
 
+> **Proyecto experimental:** DinTech-Check está en desarrollo y todavía necesita pruebas en equipos reales. Usalo con criterio técnico, supervisá cada prueba y revisá los resultados antes de tomar decisiones sobre un equipo.
+
 Funciona sin internet en el equipo revisado una vez preparadas las herramientas. Iniciar.bat solicita permisos de administrador. Otras opciones pueden instalar temporalmente un controlador con permiso, reiniciar el equipo o borrar el pendrive seleccionado para preparar MemTest86. La guía detalla esos casos.
 
 **Estado del proyecto:** el repositorio contiene el código fuente, las páginas de pruebas, los chequeos automatizados y la documentación. Las herramientas descargadas, descargas/ y Reportes/ se mantienen fuera de GitHub.
@@ -20,12 +22,18 @@ Funciona sin internet en el equipo revisado una vez preparadas las herramientas.
 ## Primeros pasos
 
 1. Descargá el repositorio y copiá sus archivos a una carpeta de trabajo o al pendrive.
-2. En una PC con internet, ejecutá Preparar-Herramientas.bat. Revisa el resultado en pantalla y en tools/preparar.log; algunas herramientas requieren 7-Zip en esa PC.
+2. En una PC con internet, ejecutá Preparar-Herramientas.bat. Revisá el resultado en pantalla y en tools/preparar.log; algunas herramientas requieren 7-Zip en esa PC.
 3. Conectá el pendrive al equipo revisado y abrí Iniciar.bat. Ingresá el cliente y la falla informada, y elegí una etapa del menú.
 4. Supervisá las pruebas de estrés. Antes de usar el kit por primera vez en un equipo nuevo, podés elegir la prueba de humo para comprobar que las herramientas arrancan.
 5. Consultá los reportes creados en Reportes/Cliente/Equipo/Corrida/. Si el pendrive no permite escribir, el programa informa la ubicación alternativa.
 
 Para los pasos completos, requisitos y precauciones, consultá la [Guía de uso](docs/GUIA-DE-USO.md).
+
+## Reportar una prueba
+
+Si probaste el kit, podés [dejar un reporte de prueba en GitHub](https://github.com/TheDud-3/DinTech-Check/issues/new?template=reportar-prueba.yml). El formulario pide la versión, el entorno, qué probaste y qué resultado obtuviste.
+
+**Los reportes de GitHub son públicos.** No subas reportes completos, nombres de clientes, números de serie, identificadores ni capturas sin revisar y anonimizar. Compartí solo la información técnica necesaria.
 
 ## Cómo interpretar los resultados
 
